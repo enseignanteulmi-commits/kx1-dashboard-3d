@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagnostic Tableau de Bord 3D — Kia KX1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configuration Tailwind pour le thème sombre automobile et la police Inter
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cockpit: {
+              bg: '#07090e',
+              panel: '#0e131d',
+              card: '#131a27',
+              border: '#232e42',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Styles personnalisés pour la perspective 3D, l'éclairage du cockpit et les animations */
+    body {
+      background-color: #07090e;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .scene-3d {
+      perspective: 1400px;
+    }
+
+    .cockpit-3d {
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 10deg)) rotateY(var(--ry, 0deg));
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.12), transparent 55%),
+        radial-gradient(ellipse at 18% 85%, rgba(239, 68, 68, 0.10), transparent 45%),
+        radial-gradient(ellipse at 82% 85%, rgba(245, 158, 11, 0.10), transparent 45%),
+        linear-gradient(180deg, #121826 0%, #090d14 100%);
+      box-shadow:
+        0 30px 70px -20px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -24px 48px rgba(0, 0, 0, 0.75);
+    }
+
+    .tile-3d {
+      transform-style: preserve-3d;
+      transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) translateZ(var(--tz, 0px));
+      transition: transform 180ms ease-out, box-shadow 200ms ease, border-color 200ms ease;
+    }
+
+    .tile-3d:hover {
+      --tz: 14px;
+    }
+
+    @keyframes blink-amber {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.95)); }
+      50% { opacity: 0.18; filter: drop-shadow(0 0 2px rgba(245, 158, 11, 0.2)); }
+    }
+
+    .animate-blink-amber {
+      animation: blink-amber 0.75s infinite ease-in-out;
+    }
+
+    .glow-red {
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.28), inset 0 0 16px rgba(239, 68, 68, 0.12);
+    }
+
+    .glow-amber {
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.28), inset 0 0 16px rgba(245, 158, 11, 0.12);
+    }
+
+    .glow-info {
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.24), inset 0 0 14px rgba(56, 189, 248, 0.10);
+    }
+
+    /* Barre de défilement discrète */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232e42;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- En-tête principal -->
+  <header class="sticky top-0 z-30 border-b border-cockpit-border/80 bg-cockpit-bg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-400 shadow-lg shadow-amber-500/10">
+          <!-- Icône moteur stylisée -->
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 4h10M12 4v3M5 9h11l2 2v5l-2 2H8l-2-2v-2H4v-3h2V9z"/>
+            <path d="M20 11h2v4h-2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">
+              Tableau de Bord 3D — Kia KX1
+            </h1>
+            <span class="rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-300">
+              Diagnostic Interactif
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 sm:text-sm">
+            Explorez les témoins en 3D, simulez un scénario et consultez les actions OBD-II.
+          </p>
+        </div>
+      </div>
+
+      <!-- Boutons de simulation rapide -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btn-sim-refuel"
+          type="button"
+          class="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25 active:scale-[0.98] sm:text-sm"
+        >
+          ⛽ Après un plein
+        </button>
+        <button
+          id="btn-sim-blink"
+          type="button"
+          class="rounded-xl border border-orange-500/40 bg-orange-500/15 px-3.5 py-2 text-xs font-semibold text-orange-300 transition hover:bg-orange-500/25 active:scale-[0.98] sm:text-sm"
+        >
+          ⚡ Voyant clignotant
+        </button>
+        <button
+          id="btn-sim-reset"
+          type="button"
+          class="rounded-xl border border-cockpit-border bg-cockpit-card px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white active:scale-[0.98] sm:text-sm"
+        >
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+
+    <!-- Bandeau de simulation active (masqué par défaut) -->
+    <div id="sim-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <span id="sim-banner-text" class="font-medium"></span>
+        <button id="sim-banner-close" type="button" class="self-start text-xs underline hover:text-white sm:self-auto">
+          Fermer la simulation
+        </button>
+      </div>
+    </div>
+
+    <!-- Section 1 : Cockpit 3D Interactif + Panneau d'inspection -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Cockpit 3D (7 colonnes) -->
+      <div class="lg:col-span-7 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">
+            Cockpit 3D Interactif
+          </h2>
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span>Inclinaison 3D :</span>
+            <input id="tilt-slider" type="range" min="-18" max="18" value="10" class="w-24 accent-amber-400" aria-label="Inclinaison 3D du tableau de bord" />
+            <button id="btn-toggle-all-glow" type="button" class="rounded-lg border border-cockpit-border bg-cockpit-card px-2.5 py-1 text-slate-200 hover:border-sky-400/50">
+              Allumer / Éteindre tout
+            </button>
+          </div>
+        </div>
+
+        <div class="scene-3d">
+          <div
+            id="cockpit-3d"
+            class="cockpit-3d relative rounded-3xl border border-cockpit-border p-4 sm:p-6"
+          >
+            <!-- Cadran supérieur : Tachymètre / Compte-tours stylisé -->
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full border border-sky-400/40 bg-sky-500/10 text-xs font-bold text-sky-300">
+                  KX1
+                </div>
+                <div>
+                  <p class="text-xs uppercase tracking-widest text-slate-400">Combiné d'instruments</p>
+                  <p id="cockpit-status-label" class="text-sm font-semibold text-emerald-400">
+                    Système actif — Sélectionnez un témoin
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-2.5 py-1 text-red-300">
+                  <span class="h-2 w-2 rounded-full bg-red-500"></span> Urgence
+                </span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-300">
+                  <span class="h-2 w-2 rounded-full bg-amber-400"></span> Avertissement
+                </span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2.5 py-1 text-sky-300">
+                  <span class="h-2 w-2 rounded-full bg-sky-400"></span> Infos
+                </span>
+              </div>
+            </div>
+
+            <!-- Grille des icônes lumineuses dans le cockpit -->
+            <div id="cockpit-icons-grid" class="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3">
+              <!-- Injecté dynamiquement par JS -->
+            </div>
+
+            <!-- Pied du combiné -->
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-slate-400">
+              <span>Passez la souris ou touchez un témoin pour l'inspecter</span>
+              <span class="font-mono text-slate-300">OBD-II • CAN-BUS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panneau d'inspection détaillé (5 colonnes) -->
+      <aside class="lg:col-span-5">
+        <div class="sticky top-24 rounded-3xl border border-cockpit-border bg-cockpit-panel p-5 shadow-2xl sm:p-6">
+          <div class="flex items-start justify-between gap-4 border-b border-cockpit-border pb-4">
+            <div class="flex items-center gap-3.5">
+              <div id="detail-icon-box" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/15 text-amber-400">
+                <!-- Icône sélectionnée -->
+              </div>
+              <div>
+                <span id="detail-badge" class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold"></span>
+                <h2 id="detail-title" class="mt-1 text-lg font-bold text-white sm:text-xl"></h2>
+                <p id="detail-code" class="text-xs font-mono text-slate-400"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-4 text-sm">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Signification</h3>
+              <p id="detail-meaning" class="mt-1 leading-relaxed text-slate-200"></p>
+            </div>
+
+            <div id="detail-alert-box" class="rounded-2xl border p-3.5">
+              <h3 class="text-xs font-semibold uppercase tracking-wider">Action immédiate</h3>
+              <p id="detail-action" class="mt-1 text-sm font-medium leading-relaxed"></p>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Étapes de vérification</h3>
+              <ol id="detail-steps" class="mt-2 space-y-2 text-slate-300">
+                <!-- Injecté par JS -->
+              </ol>
+            </div>
+
+            <div class="rounded-2xl border border-cockpit-border bg-cockpit-card p-3.5">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300">Conseil OBD-II &amp; Garage</h3>
+              <p id="detail-obd" class="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm"></p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Section 2 : Matrice filtrable en 3D ("Tableau en 3D") -->
+    <section class="space-y-4 pt-2">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Tableau des témoins en 3D</h2>
+          <p class="text-xs text-slate-400 sm:text-sm">
+            Filtrez par criticité ou recherchez un symptôme (ex. huile, frein, pression, boîte).
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <!-- Recherche -->
+          <div class="relative">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Rechercher un témoin..."
+              class="w-full rounded-xl border border-cockpit-border bg-cockpit-card py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none sm:w-60"
+            />
+            <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+          </div>
+
+          <!-- Filtres couleur -->
+          <div id="filter-buttons" class="flex flex-wrap gap-1.5">
+            <button data-filter="all" type="button" class="filter-btn rounded-xl border border-sky-400/60 bg-sky-500/20 px-3 py-2 text-xs font-semibold text-sky-200">
+              Tous
+            </button>
+            <button data-filter="red" type="button" class="filter-btn rounded-xl border border-cockpit-border bg-cockpit-card px-3 py-2 text-xs font-medium text-slate-300 hover:border-red-500/50 hover:text-red-300">
+              Rouge — Urgence
+            </button>
+            <button data-filter="amber" type="button" class="filter-btn rounded-xl border border-cockpit-border bg-cockpit-card px-3 py-2 text-xs font-medium text-slate-300 hover:border-amber-500/50 hover:text-amber-300">
+              Orange — Avertissement
+            </button>
+            <button data-filter="info" type="button" class="filter-btn rounded-xl border border-cockpit-border bg-cockpit-card px-3 py-2 text-xs font-medium text-slate-300 hover:border-sky-500/50 hover:text-sky-300">
+              Infos
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grille des cartes 3D -->
+      <div id="tiles-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <!-- Injecté par JS -->
+      </div>
+
+      <div id="empty-state" class="hidden rounded-2xl border border-dashed border-cockpit-border bg-cockpit-panel/60 p-10 text-center">
+        <p class="text-sm font-medium text-slate-300">Aucun témoin ne correspond à votre recherche.</p>
+        <button id="btn-reset-filters" type="button" class="mt-3 rounded-xl border border-cockpit-border bg-cockpit-card px-4 py-2 text-xs font-semibold text-white hover:border-sky-400">
+          Réinitialiser les filtres
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-12 border-t border-cockpit-border/70 bg-cockpit-bg py-6 text-center text-xs text-slate-500">
+    Guide indicatif pour Kia KX1 — En cas de doute ou de voyant rouge/clignotant, privilégiez l'arrêt en sécurité et un diagnostic OBD-II.
+  </footer>
+
+  <script>
+    /**
+     * Données complètes des témoins du tableau de bord de la Kia KX1.
+     * Chaque entrée contient : id, code, name, shortName, severity ('red' | 'amber' | 'info'),
+     * meaning, action, steps, obd, svg.
+     */
+    const WARNING_LIGHTS = [
+      {
+        id: 'engine',
+        code: 'MIL / CHECK ENGINE',
+        name: 'Diagnostic moteur (Check Engine)',
+        shortName: 'Moteur',
+        severity: 'amber',
+        meaning: "Anomalie détectée par le calculateur moteur : injection, allumage, capteurs, sonde lambda ou système antipollution.",
+        action: "Fixe : roulez prudemment et faites vérifier. Clignotant : arrêtez-vous dès que possible pour protéger le catalyseur.",
+        steps: [
+          "Vérifiez que le bouchon de carburant est bien vissé (surtout après un plein).",
+          "Surveillez les ratés d'allumage, fumées ou pertes de puissance.",
+          "Faites lire les codes défaut OBD-II."
+        ],
+        obd: "Codes fréquents : P0455/P0456 (évaporation carburant), P0300 (ratés), P0171 (mélange pauvre).",
+        svg: `<path d="M7 4h10M12 4v3M5 9h11l2 2v5l-2 2H8l-2-2v-2H4v-3h2V9z"/><path d="M20 11h2v4h-2"/>`
+      },
+      {
+        id: 'oil',
+        code: 'OIL PRESSURE',
+        name: 'Pression d’huile moteur',
+        shortName: 'Huile',
+        severity: 'red',
+        meaning: "Pression d'huile insuffisante ou niveau trop bas dans le carter moteur.",
+        action: "Arrêtez-vous immédiatement et coupez le moteur pour éviter une casse moteur irréversible.",
+        steps: [
+          "Garez-vous en sécurité et attendez quelques minutes que le moteur refroidisse.",
+          "Contrôlez le niveau à la jauge manuelle.",
+          "Complétez avec l'huile homologuée si besoin ; si le voyant reste allumé, appelez une dépanneuse."
+        ],
+        obd: "Vérifiez aussi le pressostat d'huile, la crépine obstruée ou la pompe à huile.",
+        svg: `<path d="M3 13h2l2-3h7l3 2 3-1v4l-3 1-3 2H7l-4-2v-3z"/><path d="M10 10V7h4v3"/><circle cx="21" cy="17" r="1.5"/>`
+      },
+      {
+        id: 'temp',
+        code: 'COOLANT TEMP',
+        name: 'Température liquide de refroidissement',
+        shortName: 'Eau / Temp',
+        severity: 'red',
+        meaning: "Surchauffe du moteur ou niveau de liquide de refroidissement critique.",
+        action: "Arrêtez-vous dès que possible en lieu sûr et coupez le contact.",
+        steps: [
+          "N'ouvrez jamais le bouchon du vase d'expansion à chaud.",
+          "Vérifiez visuellement le niveau de liquide et la présence de fuites sous la voiture.",
+          "Contrôlez le fonctionnement du ventilateur et du thermostat."
+        ],
+        obd: "Causes courantes : pompe à eau, calorstat bloqué fermé, sonde ECT ou radiateur encrassé.",
+        svg: `<path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M18 8h3M18 12h2M18 16h3"/>`
+      },
+      {
+        id: 'battery',
+        code: 'CHARGE / ALT',
+        name: 'Système de charge batterie',
+        shortName: 'Batterie',
+        severity: 'red',
+        meaning: "L'alternateur ne recharge plus correctement la batterie ou la courroie accessoire est défaillante.",
+        action: "Coupez les équipements non essentiels (clim, dégivrage, audio) et rejoignez un garage rapidement.",
+        steps: [
+          "Vérifiez l'état des cosses de batterie (oxydation, serrage).",
+          "Inspectez visuellement la courroie d'alternateur moteur arrêté.",
+          "Faites tester la tension de charge (environ 13,8 V – 14,6 V moteur tournant)."
+        ],
+        obd: "Contrôle du régulateur d'alternateur, de la batterie 12 V et du capteur BMS.",
+        svg: `<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5h2v2M15 7V5h2v2M8 13h4M10 11v4M15 13h3"/>`
+      },
+      {
+        id: 'brake',
+        code: 'BRAKE / PARK',
+        name: 'Freinage / Frein de stationnement',
+        shortName: 'Freins',
+        severity: 'red',
+        meaning: "Frein à main enclenché, niveau de liquide de frein trop bas ou anomalie du circuit de freinage.",
+        action: "Vérifiez immédiatement le frein à main. Si le voyant reste allumé, arrêtez-vous et faites contrôler le circuit.",
+        steps: [
+          "Relâchez complètement le frein de stationnement.",
+          "Vérifiez le niveau de liquide de frein dans le bocal.",
+          "Testez la fermeté de la pédale à très faible allure."
+        ],
+        obd: "Plaquettes très usées, fuite hydraulique ou capteur de niveau de bocal.",
+        svg: `<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/>`
+      },
+      {
+        id: 'airbag',
+        code: 'SR
